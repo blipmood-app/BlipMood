@@ -7,50 +7,59 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body {
-      background: radial-gradient(circle at center, #141829 0%, #070910 100%);
+      background: radial-gradient(circle at center, var(--aura, #141829) 0%, #070910 100%);
       color: #fff; height: 100dvh; display: flex; flex-direction: column;
       align-items: center; justify-content: space-between; padding: 14px; overflow: hidden;
+      transition: background 0.8s ease;
     }
     header { text-align: center; z-index: 2; width: 100%; }
     h1 { font-size: 1.5rem; letter-spacing: 1px; background: linear-gradient(90deg, #60a5fa, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
     .mode-switch {
       display: inline-flex; background: rgba(255,255,255,0.08); border-radius: 999px;
-      padding: 4px; margin-top: 8px; border: 1px solid rgba(255,255,255,0.1);
+      padding: 4px; margin-top: 8px; border: 1px solid rgba(255,255,255,0.1); gap: 4px;
     }
     .mode-btn {
-      background: transparent; color: #94a3b8; border: none; padding: 6px 16px;
-      border-radius: 999px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+      background: transparent; color: #94a3b8; border: none; padding: 6px 12px;
+      border-radius: 999px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
     }
     .mode-btn.active { background: linear-gradient(90deg, #3b82f6, #9333ea); color: #fff; }
-    .status { font-size: 0.82rem; color: #94a3b8; margin-top: 8px; }
+    .duo-box { margin-top: 8px; display: flex; justify-content: center; gap: 6px; }
+    .duo-box input {
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(192,132,252,0.4);
+      color: #fff; padding: 6px 12px; border-radius: 999px; width: 150px; text-align: center; font-size: 0.85rem; outline: none;
+    }
+    .duo-box button {
+      background: #9333ea; color: #fff; border: none; padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .status { font-size: 0.8rem; color: #cbd5e1; margin-top: 6px; }
     .radar-wrap {
-      position: relative; width: 245px; height: 245px; border-radius: 50%;
-      border: 1px solid rgba(96, 165, 250, 0.3); display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 0 35px rgba(96, 165, 250, 0.15);
+      position: relative; width: 235px; height: 235px; border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.2); display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 40px var(--aura, rgba(96, 165, 250, 0.2)); transition: box-shadow 0.8s ease;
     }
     .ring {
-      position: absolute; border-radius: 50%; border: 1px solid rgba(192, 132, 252, 0.25);
+      position: absolute; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.18);
       animation: pulse 3s infinite ease-out;
     }
-    .ring:nth-child(1) { width: 80px; height: 80px; }
-    .ring:nth-child(2) { width: 160px; height: 160px; animation-delay: 1s; }
-    .ring:nth-child(3) { width: 245px; height: 245px; animation-delay: 2s; }
+    .ring:nth-child(1) { width: 75px; height: 75px; }
+    .ring:nth-child(2) { width: 155px; height: 155px; animation-delay: 1s; }
+    .ring:nth-child(3) { width: 235px; height: 235px; animation-delay: 2s; }
     @keyframes pulse {
       0% { transform: scale(0.85); opacity: 0.85; }
       100% { transform: scale(1.15); opacity: 0; }
     }
     .center-dot {
-      width: 14px; height: 14px; background: #60a5fa; border-radius: 50%;
-      box-shadow: 0 0 15px #60a5fa; z-index: 2;
+      width: 14px; height: 14px; background: #fff; border-radius: 50%;
+      box-shadow: 0 0 18px #fff; z-index: 2;
     }
     .blip {
-      position: absolute; font-size: 2rem; animation: popIn 0.4s ease, float 2.5s infinite ease-in-out;
-      filter: drop-shadow(0 0 10px rgba(255,255,255,0.5)); user-select: none;
+      position: absolute; font-size: 2.1rem; animation: popIn 0.4s ease, float 2.5s infinite ease-in-out;
+      filter: drop-shadow(0 0 12px rgba(255,255,255,0.6)); user-select: none;
     }
-    @keyframes popIn { 0% { transform: scale(0); } 80% { transform: scale(1.2); } 100% { transform: scale(1); } }
+    @keyframes popIn { 0% { transform: scale(0); } 80% { transform: scale(1.25); } 100% { transform: scale(1); } }
     @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
-    .controls { width: 100%; max-width: 360px; text-align: center; z-index: 2; padding-bottom: 8px; }
-    .hint { font-size: 0.76rem; color: #94a3b8; margin-bottom: 8px; }
+    .controls { width: 100%; max-width: 360px; text-align: center; z-index: 2; padding-bottom: 6px; }
+    .hint { font-size: 0.75rem; color: #94a3b8; margin-bottom: 8px; }
     .emoji-bar {
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
       background: rgba(255, 255, 255, 0.06); padding: 10px; border-radius: 18px;
@@ -60,7 +69,7 @@
       background: rgba(255, 255, 255, 0.08); border: none; border-radius: 12px;
       font-size: 1.7rem; padding: 8px 0; cursor: pointer;
     }
-    button.emoji-btn:active { transform: scale(0.9); background: rgba(96, 165, 250, 0.35); }
+    button.emoji-btn:active { transform: scale(0.9); background: rgba(255, 255, 255, 0.25); }
     #startBtn {
       background: linear-gradient(90deg, #3b82f6, #9333ea); color: #fff; border: none;
       padding: 14px 28px; border-radius: 999px; font-size: 1rem; font-weight: 600;
@@ -75,8 +84,13 @@
     <div class="mode-switch hidden" id="modeSwitch">
       <button class="mode-btn active" id="nearbyBtn">📍 Nearby</button>
       <button class="mode-btn" id="worldBtn">🌍 World</button>
+      <button class="mode-btn" id="duoBtn">💞 Duo</button>
     </div>
-    <div class="status" id="statusText">Tap below to start (Zero-Save)</div>
+    <div class="duo-box hidden" id="duoBox">
+      <input type="text" id="duoWord" placeholder="Secret word (e.g. moon)" maxlength="12" />
+      <button id="duoJoin">Join</button>
+    </div>
+    <div class="status" id="statusText">Tap below to start (Unique Sounds + Aura)</div>
   </header>
 
   <div class="radar-wrap" id="radar">
@@ -89,7 +103,7 @@
   <div class="controls">
     <button id="startBtn">Activate Mood Radar</button>
     <div id="pickerArea" class="hidden">
-      <div class="hint">Tap your mood — vanishes in 15s (Max 10 live vibes)</div>
+      <div class="hint">Each mood has its own melody & color — vanishes in 15s</div>
       <div class="emoji-bar">
         <button class="emoji-btn" data-mood="😊">😊</button>
         <button class="emoji-btn" data-mood="🥺">🥺</button>
@@ -109,6 +123,19 @@
     let nearbyZone = null;
     let activeZone = null;
     let clearTimer = null;
+    let lastMoodHash = "";
+    let audioCtx = null;
+
+    const MOOD_FX = {
+      "😊": { color: "#422006", notes: [523, 659, 784], type: "sine", vib: [30, 30, 50] },
+      "🥺": { color: "#172554", notes: [440, 349], type: "sine", vib: [80] },
+      "🔥": { color: "#450a0a", notes: [220, 330, 554], type: "sawtooth", vib: [60, 20, 90] },
+      "😴": { color: "#1e1b4b", notes: [330, 261, 196], type: "sine", vib: [50] },
+      "🥳": { color: "#3b0764", notes: [523, 659, 784, 1046], type: "triangle", vib: [30, 20, 30, 20, 60] },
+      "🤯": { color: "#064e3b", notes: [880, 440, 987], type: "square", vib: [100, 40, 100] },
+      "☕": { color: "#291d18", notes: [392, 493, 587], type: "triangle", vib: [40] },
+      "🤍": { color: "#500724", notes: [130, 110], type: "sine", vib: [70, 90, 120] }
+    };
 
     const statusText = document.getElementById("statusText");
     const radar = document.getElementById("radar");
@@ -117,6 +144,45 @@
     const modeSwitch = document.getElementById("modeSwitch");
     const nearbyBtn = document.getElementById("nearbyBtn");
     const worldBtn = document.getElementById("worldBtn");
+    const duoBtn = document.getElementById("duoBtn");
+    const duoBox = document.getElementById("duoBox");
+    const duoWord = document.getElementById("duoWord");
+    const duoJoin = document.getElementById("duoJoin");
+
+    function triggerMoodFX(mood, playSound = true) {
+      const fx = MOOD_FX[mood];
+      if (!fx) {
+        document.body.style.setProperty("--aura", "#141829");
+        return;
+      }
+      document.body.style.setProperty("--aura", fx.color);
+      if (navigator.vibrate) navigator.vibrate(fx.vib);
+      if (!playSound) return;
+
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        fx.notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const start = audioCtx.currentTime + idx * 0.13;
+          osc.type = fx.type;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.15, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + 0.35);
+        });
+      } catch (e) {}
+    }
+
+    function setActiveTab(btn) {
+      [nearbyBtn, worldBtn, duoBtn].forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      duoBox.classList.toggle("hidden", btn !== duoBtn);
+    }
 
     async function sendMood(mood) {
       if (!activeZone) return;
@@ -133,24 +199,37 @@
         fetch(`${DB_URL}/${activeZone}/${myId}.json`, { method: "DELETE" });
       }
       activeZone = newZone;
+      lastMoodHash = "";
+      document.body.style.setProperty("--aura", "#141829");
       await sendMood("👀");
       checkRadar();
     }
 
     nearbyBtn.addEventListener("click", () => {
       if (!nearbyZone) return;
-      nearbyBtn.classList.add("active");
-      worldBtn.classList.remove("active");
+      setActiveTab(nearbyBtn);
       switchZone(nearbyZone);
     });
 
     worldBtn.addEventListener("click", () => {
-      worldBtn.classList.add("active");
-      nearbyBtn.classList.remove("active");
+      setActiveTab(worldBtn);
       switchZone("zones/world_live");
     });
 
+    duoBtn.addEventListener("click", () => {
+      setActiveTab(duoBtn);
+      statusText.textContent = "Enter a secret word & tap Join";
+    });
+
+    duoJoin.addEventListener("click", () => {
+      const clean = duoWord.value.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (!clean) return;
+      triggerMoodFX("😊", true);
+      switchZone(`zones/duo_${clean}`);
+    });
+
     startBtn.addEventListener("click", () => {
+      triggerMoodFX("😊", true);
       startBtn.classList.add("hidden");
       pickerArea.classList.remove("hidden");
       modeSwitch.classList.remove("hidden");
@@ -166,14 +245,14 @@
           },
           () => {
             nearbyBtn.classList.add("hidden");
-            worldBtn.classList.add("active");
+            setActiveTab(worldBtn);
             switchZone("zones/world_live");
           },
           { enableHighAccuracy: false, maximumAge: 30000, timeout: 8000 }
         );
       } else {
         nearbyBtn.classList.add("hidden");
-        worldBtn.classList.add("active");
+        setActiveTab(worldBtn);
         switchZone("zones/world_live");
       }
       setInterval(checkRadar, 2500);
@@ -182,10 +261,13 @@
     document.querySelectorAll(".emoji-btn").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const mood = btn.dataset.mood;
-        if (navigator.vibrate) navigator.vibrate(40);
+        triggerMoodFX(mood, true);
         await sendMood(mood);
         clearTimeout(clearTimer);
-        clearTimer = setTimeout(() => sendMood("👀"), 15000);
+        clearTimer = setTimeout(() => {
+          document.body.style.setProperty("--aura", "#141829");
+          sendMood("👀");
+        }, 15000);
       });
     });
 
@@ -208,7 +290,9 @@
         document.querySelectorAll(".blip").forEach((el) => el.remove());
 
         if (activeUsers.length < 2) {
-          statusText.textContent = activeZone === "zones/world_live"
+          statusText.textContent = activeZone.startsWith("zones/duo_")
+            ? "Duo Radar: Waiting for partner with same secret word..."
+            : activeZone === "zones/world_live"
             ? "World Radar: Waiting for 2+ people online..."
             : "Nearby Radar: Waiting for 2+ people nearby...";
           return;
@@ -216,8 +300,18 @@
 
         activeUsers.sort((a, b) => b[1].ts - a[1].ts);
         const visibleUsers = activeUsers.slice(0, 10);
+        const othersWithMood = visibleUsers.filter(([id, v]) => id !== myId && v.mood !== "👀");
+        const currentHash = othersWithMood.map(([id, v]) => id + v.mood).join(",");
 
-        statusText.textContent = activeZone === "zones/world_live"
+        if (currentHash && currentHash !== lastMoodHash) {
+          const newestMood = othersWithMood[0][1].mood;
+          triggerMoodFX(newestMood, true);
+        }
+        lastMoodHash = currentHash;
+
+        statusText.textContent = activeZone.startsWith("zones/duo_")
+          ? "💞 Duo Connected (Private Vibe)"
+          : activeZone === "zones/world_live"
           ? `${activeUsers.length} vibes active worldwide`
           : `${activeUsers.length} vibes nearby`;
 
@@ -227,9 +321,9 @@
           blip.className = "blip";
           blip.textContent = val.mood;
           const angle = (idx * 137.5) * (Math.PI / 180);
-          const radius = 52 + (idx % 3) * 25;
-          blip.style.left = `${108 + Math.cos(angle) * radius}px`;
-          blip.style.top = `${108 + Math.sin(angle) * radius}px`;
+          const radius = 50 + (idx % 3) * 24;
+          blip.style.left = `${103 + Math.cos(angle) * radius}px`;
+          blip.style.top = `${103 + Math.sin(angle) * radius}px`;
           radar.appendChild(blip);
         });
       } catch (e) {}
