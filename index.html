@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BlipMood — Anonymous Nearby Vibe Radar</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: radial-gradient(circle at center, #141829 0%, #070910 100%);
+      color: #fff; min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; justify-content: space-between; padding: 24px 16px; overflow: hidden;
+    }
+    header { text-align: center; z-index: 2; }
+    h1 { font-size: 1.6rem; letter-spacing: 1px; background: linear-gradient(90deg, #60a5fa, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .status { font-size: 0.85rem; color: #94a3b8; margin-top: 6px; }
+    .radar-wrap {
+      position: relative; width: 300px; height: 300px; border-radius: 50%;
+      border: 1px solid rgba(96, 165, 250, 0.25); display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 40px rgba(96, 165, 250, 0.1);
+    }
+    .ring {
+      position: absolute; border-radius: 50%; border: 1px solid rgba(192, 132, 252, 0.2);
+      animation: pulse 3.5s infinite ease-out;
+    }
+    .ring:nth-child(1) { width: 100px; height: 100px; }
+    .ring:nth-child(2) { width: 200px; height: 200px; animation-delay: 1.2s; }
+    .ring:nth-child(3) { width: 300px; height: 300px; animation-delay: 2.4s; }
+    @keyframes pulse {
+      0% { transform: scale(0.8); opacity: 0.8; }
+      100% { transform: scale(1.2); opacity: 0; }
+    }
+    .center-dot {
+      width: 14px; height: 14px; background: #60a5fa; border-radius: 50%;
+      box-shadow: 0 0 15px #60a5fa; z-index: 2;
+    }
+    .blip {
+      position: absolute; font-size: 2.2rem; animation: popIn 0.5s ease, float 3s infinite ease-in-out;
+      filter: drop-shadow(0 0 10px rgba(255,255,255,0.4)); user-select: none;
+    }
+    @keyframes popIn { 0% { transform: scale(0); } 80% { transform: scale(1.2); } 100% { transform: scale(1); } }
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    .controls { width: 100%; max-width: 360px; text-align: center; z-index: 2; }
+    .hint { font-size: 0.8rem; color: #64748b; margin-bottom: 12px; }
+    .emoji-bar {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+      background: rgba(255, 255, 255, 0.05); padding: 12px; border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    button.emoji-btn {
+      background: rgba(255, 255, 255, 0.06); border: none; border-radius: 14px;
+      font-size: 1.8rem; padding: 10px 0; cursor: pointer; transition: transform 0.15s, background 0.15s;
+    }
+    button.emoji-btn:active { transform: scale(0.9); background: rgba(96, 165, 250, 0.3); }
+    #startBtn {
+      background: linear-gradient(90deg, #3b82f6, #9333ea); color: #fff; border: none;
+      padding: 14px 28px; border-radius: 999px; font-size: 1rem; font-weight: 600;
+      cursor: pointer; box-shadow: 0 4px 20px rgba(147, 51, 234, 0.4);
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>BlipMood</h1>
+    <div class="status" id="statusText">Tap below to scan nearby vibes (Zero-Save)</div>
+  </header>
+
+  <div class="radar-wrap" id="radar">
+    <div class="ring"></div>
+    <div class="ring"></div>
+    <div class="ring"></div>
+    <div class="center-dot"></div>
+  </div>
+
+  <div class="controls">
+    <button id="startBtn">Activate Mood Radar</button>
+    <div id="pickerArea" class="hidden">
+      <div class="hint">Tap your mood — vanishes automatically (No names, no chat)</div>
+      <div class="emoji-bar">
+        <button class="emoji-btn" data-mood="😊">😊</button>
+        <button class="emoji-btn" data-mood="🥺">🥺</button>
+        <button class="emoji-btn" data-mood="🔥">🔥</button>
+        <button class="emoji-btn" data-mood="😴">😴</button>
+        <button class="emoji-btn" data-mood="🥳">🥳</button>
+        <button class="emoji-btn" data-mood="🤯">🤯</button>
+        <button class="emoji-btn" data-mood="☕">☕</button>
+        <button class="emoji-btn" data-mood="🤍">🤍</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://gstatic.com";
+    import { getDatabase, ref, set, onValue, remove, onDisconnect } from "https://gstatic.com";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBhSrNcHZqybSdifr_j4v5Q_8i7axFCXTo",
+      authDomain: "firebaseapp.com",
+      databaseURL: "https://firebaseio.com",
+      projectId: "blipmood",
+      storageBucket: "blipmood.firebasestorage.app",
+      messagingSenderId: "212265523918",
+      appId: "1:212265523918:web:7f0f495b85d037ddb4ce9f"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const myId = "u_" + Math.random().toString(36).substring(2, 10);
+    let zoneKey = null;
+    let myRef = null;
+    let clearTimer = null;
+
+    const statusText = document.getElementById("statusText");
+    const radar = document.getElementById("radar");
+    const startBtn = document.getElementById("startBtn");
+    const pickerArea = document.getElementById("pickerArea");
+
+    startBtn.addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        statusText.textContent = "Location not supported on this device.";
+        return;
+      }
+      statusText.textContent = "Finding nearby zone...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const latZone = Math.round(pos.coords.latitude * 500);
+          const lonZone = Math.round(pos.coords.longitude * 500);
+          zoneKey = `zones/${latZone}_${lonZone}`;
+          myRef = ref(db, `${zoneKey}/${myId}`);
+          onDisconnect(myRef).remove();
+          set(myRef, { mood: "👀", ts: Date.now() });
+          startBtn.classList.add("hidden");
+          pickerArea.classList.remove("hidden");
+          listenToZone();
+        },
+        () => {
+          statusText.textContent = "Please allow location access to detect nearby people.";
+        },
+        { enableHighAccuracy: false, maximumAge: 30000, timeout: 10000 }
+      );
+    });
+
+    document.querySelectorAll(".emoji-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!myRef) return;
+        const mood = btn.dataset.mood;
+        if (navigator.vibrate) navigator.vibrate(40);
+        set(myRef, { mood, ts: Date.now() });
+        clearTimeout(clearTimer);
+        clearTimer = setTimeout(() => {
+          set(myRef, { mood: "👀", ts: Date.now() });
+        }, 15000);
+      });
+    });
+
+    function listenToZone() {
+      const zoneRef = ref(db, zoneKey);
+      onValue(zoneRef, (snapshot) => {
+        document.querySelectorAll(".blip").forEach((el) => el.remove());
+        const data = snapshot.val() || {};
+        const now = Date.now();
+        const activeUsers = Object.entries(data).filter(([id, val]) => {
+          if (now - val.ts > 60000) {
+            remove(ref(db, `${zoneKey}/${id}`));
+            return false;
+          }
+          return true;
+        });
+
+        if (activeUsers.length < 2) {
+          statusText.textContent = "Waiting for at least 2 people nearby...";
+          return;
+        }
+
+        statusText.textContent = `${activeUsers.length} anonymous vibes nearby`;
+        activeUsers.forEach(([id, val], idx) => {
+          if (id === myId || val.mood === "👀") return;
+          const blip = document.createElement("div");
+          blip.className = "blip";
+          blip.textContent = val.mood;
+          const angle = (idx * 137.5) * (Math.PI / 180);
+          const radius = 65 + (idx % 3) * 30;
+          blip.style.left = `${132 + Math.cos(angle) * radius}px`;
+          blip.style.top = `${132 + Math.sin(angle) * radius}px`;
+          radar.appendChild(blip);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
