@@ -9,13 +9,22 @@
     body {
       background: radial-gradient(circle at center, #141829 0%, #070910 100%);
       color: #fff; height: 100dvh; display: flex; flex-direction: column;
-      align-items: center; justify-content: space-between; padding: 16px; overflow: hidden;
+      align-items: center; justify-content: space-between; padding: 14px; overflow: hidden;
     }
-    header { text-align: center; z-index: 2; padding-top: 6px; }
+    header { text-align: center; z-index: 2; width: 100%; }
     h1 { font-size: 1.5rem; letter-spacing: 1px; background: linear-gradient(90deg, #60a5fa, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .status { font-size: 0.85rem; color: #94a3b8; margin-top: 4px; }
+    .mode-switch {
+      display: inline-flex; background: rgba(255,255,255,0.08); border-radius: 999px;
+      padding: 4px; margin-top: 8px; border: 1px solid rgba(255,255,255,0.1);
+    }
+    .mode-btn {
+      background: transparent; color: #94a3b8; border: none; padding: 6px 16px;
+      border-radius: 999px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    }
+    .mode-btn.active { background: linear-gradient(90deg, #3b82f6, #9333ea); color: #fff; }
+    .status { font-size: 0.82rem; color: #94a3b8; margin-top: 8px; }
     .radar-wrap {
-      position: relative; width: 250px; height: 250px; border-radius: 50%;
+      position: relative; width: 245px; height: 245px; border-radius: 50%;
       border: 1px solid rgba(96, 165, 250, 0.3); display: flex; align-items: center; justify-content: center;
       box-shadow: 0 0 35px rgba(96, 165, 250, 0.15);
     }
@@ -23,9 +32,9 @@
       position: absolute; border-radius: 50%; border: 1px solid rgba(192, 132, 252, 0.25);
       animation: pulse 3s infinite ease-out;
     }
-    .ring:nth-child(1) { width: 85px; height: 85px; }
-    .ring:nth-child(2) { width: 165px; height: 165px; animation-delay: 1s; }
-    .ring:nth-child(3) { width: 250px; height: 250px; animation-delay: 2s; }
+    .ring:nth-child(1) { width: 80px; height: 80px; }
+    .ring:nth-child(2) { width: 160px; height: 160px; animation-delay: 1s; }
+    .ring:nth-child(3) { width: 245px; height: 245px; animation-delay: 2s; }
     @keyframes pulse {
       0% { transform: scale(0.85); opacity: 0.85; }
       100% { transform: scale(1.15); opacity: 0; }
@@ -35,13 +44,13 @@
       box-shadow: 0 0 15px #60a5fa; z-index: 2;
     }
     .blip {
-      position: absolute; font-size: 2.1rem; animation: popIn 0.4s ease, float 2.5s infinite ease-in-out;
+      position: absolute; font-size: 2rem; animation: popIn 0.4s ease, float 2.5s infinite ease-in-out;
       filter: drop-shadow(0 0 10px rgba(255,255,255,0.5)); user-select: none;
     }
     @keyframes popIn { 0% { transform: scale(0); } 80% { transform: scale(1.2); } 100% { transform: scale(1); } }
     @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
-    .controls { width: 100%; max-width: 360px; text-align: center; z-index: 2; padding-bottom: 10px; }
-    .hint { font-size: 0.78rem; color: #94a3b8; margin-bottom: 10px; }
+    .controls { width: 100%; max-width: 360px; text-align: center; z-index: 2; padding-bottom: 8px; }
+    .hint { font-size: 0.76rem; color: #94a3b8; margin-bottom: 8px; }
     .emoji-bar {
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
       background: rgba(255, 255, 255, 0.06); padding: 10px; border-radius: 18px;
@@ -63,7 +72,11 @@
 <body>
   <header>
     <h1>BlipMood</h1>
-    <div class="status" id="statusText">Tap below to scan nearby vibes</div>
+    <div class="mode-switch hidden" id="modeSwitch">
+      <button class="mode-btn active" id="nearbyBtn">📍 Nearby</button>
+      <button class="mode-btn" id="worldBtn">🌍 World</button>
+    </div>
+    <div class="status" id="statusText">Tap below to start (Zero-Save)</div>
   </header>
 
   <div class="radar-wrap" id="radar">
@@ -76,7 +89,7 @@
   <div class="controls">
     <button id="startBtn">Activate Mood Radar</button>
     <div id="pickerArea" class="hidden">
-      <div class="hint">Tap your mood — vanishes in 15s (No names, no chat)</div>
+      <div class="hint">Tap your mood — vanishes in 15s (Max 10 live vibes)</div>
       <div class="emoji-bar">
         <button class="emoji-btn" data-mood="😊">😊</button>
         <button class="emoji-btn" data-mood="🥺">🥺</button>
@@ -93,73 +106,100 @@
   <script>
     const DB_URL = "https://" + "blipmood-default-rtdb" + ".firebaseio.com";
     const myId = "u_" + Math.random().toString(36).substring(2, 10);
-    let zoneKey = null;
+    let nearbyZone = null;
+    let activeZone = null;
     let clearTimer = null;
-    let pollInterval = null;
 
     const statusText = document.getElementById("statusText");
     const radar = document.getElementById("radar");
     const startBtn = document.getElementById("startBtn");
     const pickerArea = document.getElementById("pickerArea");
+    const modeSwitch = document.getElementById("modeSwitch");
+    const nearbyBtn = document.getElementById("nearbyBtn");
+    const worldBtn = document.getElementById("worldBtn");
 
     async function sendMood(mood) {
-      if (!zoneKey) return;
+      if (!activeZone) return;
       try {
-        await fetch(`${DB_URL}/${zoneKey}/${myId}.json`, {
+        await fetch(`${DB_URL}/${activeZone}/${myId}.json`, {
           method: "PUT",
           body: JSON.stringify({ mood: mood, ts: Date.now() })
         });
-      } catch (e) {
-        statusText.textContent = "Network error — check internet.";
-      }
+      } catch (e) {}
     }
 
-    startBtn.addEventListener("click", () => {
-      if (!navigator.geolocation) {
-        statusText.textContent = "Location not supported on this browser.";
-        return;
+    async function switchZone(newZone) {
+      if (activeZone && activeZone !== newZone) {
+        fetch(`${DB_URL}/${activeZone}/${myId}.json`, { method: "DELETE" });
       }
-      statusText.textContent = "Getting location...";
-      navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          const latZone = Math.round(pos.coords.latitude * 500);
-          const lonZone = Math.round(pos.coords.longitude * 500);
-          zoneKey = `zones/${latZone}_${lonZone}`;
-          await sendMood("👀");
-          startBtn.classList.add("hidden");
-          pickerArea.classList.remove("hidden");
-          checkNearby();
-          pollInterval = setInterval(checkNearby, 2500);
-        },
-        (err) => {
-          statusText.textContent = "Please turn ON phone GPS & allow location.";
-        },
-        { enableHighAccuracy: false, maximumAge: 30000, timeout: 10000 }
-      );
+      activeZone = newZone;
+      await sendMood("👀");
+      checkRadar();
+    }
+
+    nearbyBtn.addEventListener("click", () => {
+      if (!nearbyZone) return;
+      nearbyBtn.classList.add("active");
+      worldBtn.classList.remove("active");
+      switchZone(nearbyZone);
+    });
+
+    worldBtn.addEventListener("click", () => {
+      worldBtn.classList.add("active");
+      nearbyBtn.classList.remove("active");
+      switchZone("zones/world_live");
+    });
+
+    startBtn.addEventListener("click", () => {
+      startBtn.classList.add("hidden");
+      pickerArea.classList.remove("hidden");
+      modeSwitch.classList.remove("hidden");
+
+      if (navigator.geolocation) {
+        statusText.textContent = "Checking location...";
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const latZone = Math.round(pos.coords.latitude * 500);
+            const lonZone = Math.round(pos.coords.longitude * 500);
+            nearbyZone = `zones/${latZone}_${lonZone}`;
+            switchZone(nearbyZone);
+          },
+          () => {
+            nearbyBtn.classList.add("hidden");
+            worldBtn.classList.add("active");
+            switchZone("zones/world_live");
+          },
+          { enableHighAccuracy: false, maximumAge: 30000, timeout: 8000 }
+        );
+      } else {
+        nearbyBtn.classList.add("hidden");
+        worldBtn.classList.add("active");
+        switchZone("zones/world_live");
+      }
+      setInterval(checkRadar, 2500);
     });
 
     document.querySelectorAll(".emoji-btn").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const mood = btn.dataset.mood;
         if (navigator.vibrate) navigator.vibrate(40);
-        statusText.textContent = `Sending ${mood} anonymously...`;
         await sendMood(mood);
         clearTimeout(clearTimer);
         clearTimer = setTimeout(() => sendMood("👀"), 15000);
       });
     });
 
-    async function checkNearby() {
-      if (!zoneKey) return;
+    async function checkRadar() {
+      if (!activeZone) return;
       try {
-        const res = await fetch(`${DB_URL}/${zoneKey}.json`);
+        const res = await fetch(`${DB_URL}/${activeZone}.json`);
         const data = (await res.json()) || {};
         const now = Date.now();
-        const activeUsers = [];
+        let activeUsers = [];
 
         for (const [id, val] of Object.entries(data)) {
           if (!val || now - val.ts > 45000) {
-            fetch(`${DB_URL}/${zoneKey}/${id}.json`, { method: "DELETE" });
+            fetch(`${DB_URL}/${activeZone}/${id}.json`, { method: "DELETE" });
           } else {
             activeUsers.push([id, val]);
           }
@@ -168,27 +208,35 @@
         document.querySelectorAll(".blip").forEach((el) => el.remove());
 
         if (activeUsers.length < 2) {
-          statusText.textContent = "Waiting for 2+ people nearby (Open 2nd tab to test)";
+          statusText.textContent = activeZone === "zones/world_live"
+            ? "World Radar: Waiting for 2+ people online..."
+            : "Nearby Radar: Waiting for 2+ people nearby...";
           return;
         }
 
-        statusText.textContent = `${activeUsers.length} anonymous vibes nearby`;
-        activeUsers.forEach(([id, val], idx) => {
+        activeUsers.sort((a, b) => b[1].ts - a[1].ts);
+        const visibleUsers = activeUsers.slice(0, 10);
+
+        statusText.textContent = activeZone === "zones/world_live"
+          ? `${activeUsers.length} vibes active worldwide`
+          : `${activeUsers.length} vibes nearby`;
+
+        visibleUsers.forEach(([id, val], idx) => {
           if (id === myId || val.mood === "👀") return;
           const blip = document.createElement("div");
           blip.className = "blip";
           blip.textContent = val.mood;
           const angle = (idx * 137.5) * (Math.PI / 180);
-          const radius = 55 + (idx % 3) * 25;
-          blip.style.left = `${110 + Math.cos(angle) * radius}px`;
-          blip.style.top = `${110 + Math.sin(angle) * radius}px`;
+          const radius = 52 + (idx % 3) * 25;
+          blip.style.left = `${108 + Math.cos(angle) * radius}px`;
+          blip.style.top = `${108 + Math.sin(angle) * radius}px`;
           radar.appendChild(blip);
         });
       } catch (e) {}
     }
 
     window.addEventListener("beforeunload", () => {
-      if (zoneKey) navigator.sendBeacon(`${DB_URL}/${zoneKey}/${myId}.json?x-http-method-override=DELETE`);
+      if (activeZone) navigator.sendBeacon(`${DB_URL}/${activeZone}/${myId}.json?x-http-method-override=DELETE`);
     });
   </script>
 </body>
