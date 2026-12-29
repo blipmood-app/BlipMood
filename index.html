@@ -33,11 +33,7 @@
     .duo-box button {
       background: #9333ea; color: #fff; border: none; padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
     }
-    #alertBtn {
-      margin-top: 6px; background: rgba(59, 130, 246, 0.25); border: 1px solid #60a5fa;
-      color: #93c5fd; padding: 4px 12px; border-radius: 999px; font-size: 0.75rem; cursor: pointer;
-    }
-    .status { font-size: 0.8rem; color: #cbd5e1; margin-top: 6px; }
+    .status { font-size: 0.8rem; color: #cbd5e1; margin-top: 8px; }
     .radar-wrap {
       position: relative; width: 230px; height: 230px; border-radius: 50%;
       border: 1px solid rgba(255, 255, 255, 0.2); display: flex; align-items: center; justify-content: center;
@@ -91,7 +87,6 @@
       <input type="text" id="duoWord" placeholder="Secret word (e.g. moon)" maxlength="12" />
       <button id="duoJoin">Join</button>
     </div>
-    <button id="alertBtn" class="hidden">🔔 Enable Alerts</button>
     <div class="status" id="statusText">Radar Auto-Starting...</div>
   </header>
 
@@ -123,6 +118,7 @@
   </div>
 
   <script>
+    let iconDataUrl = "";
     (function buildIcon() {
       const c = document.createElement("canvas");
       c.width = 192; c.height = 192;
@@ -135,9 +131,9 @@
       ctx.beginPath(); ctx.arc(96, 96, 42, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = "#ffffff";
       ctx.beginPath(); ctx.arc(96, 96, 16, 0, Math.PI * 2); ctx.fill();
-      const png = c.toDataURL("image/png");
-      document.getElementById("appIcon").href = png;
-      document.getElementById("appleIcon").href = png;
+      iconDataUrl = c.toDataURL("image/png");
+      document.getElementById("appIcon").href = iconDataUrl;
+      document.getElementById("appleIcon").href = iconDataUrl;
     })();
 
     const DB_URL = "https://" + "blipmood-default-rtdb" + ".firebaseio.com";
@@ -172,15 +168,15 @@
     const duoBox = document.getElementById("duoBox");
     const duoWord = document.getElementById("duoWord");
     const duoJoin = document.getElementById("duoJoin");
-    const alertBtn = document.getElementById("alertBtn");
 
-    if ("Notification" in window && Notification.permission !== "granted") {
-      alertBtn.classList.remove("hidden");
-      alertBtn.addEventListener("click", async () => {
-        const res = await Notification.requestPermission();
-        if (res === "granted") alertBtn.classList.add("hidden");
-      });
+    function enableAutoNotifications() {
+      if ("Notification" in window && Notification.permission === "default") {
+        Notification.requestPermission().catch(() => {});
+      }
     }
+
+    document.addEventListener("touchstart", enableAutoNotifications, { once: true });
+    document.addEventListener("click", enableAutoNotifications, { once: true });
 
     async function keepScreenAwake() {
       try {
@@ -191,7 +187,7 @@
     function sendPopupAlert(title, msg) {
       if ("Notification" in window && Notification.permission === "granted") {
         try {
-          new Notification(title, { body: msg, silent: false });
+          new Notification(title, { body: msg, icon: iconDataUrl, silent: false });
         } catch (e) {}
       }
     }
@@ -290,6 +286,7 @@
     }
 
     async function autoStartRadar() {
+      enableAutoNotifications();
       keepScreenAwake();
       await detectCityZone();
       const savedDuo = localStorage.getItem("savedDuo");
